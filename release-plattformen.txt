@@ -1,0 +1,11 @@
+# Erwartete Dateien jedes Releases (eine Zeile je Datei, <ver> = Version X.Y.Z). Fehlt eine öffentliche Datei,
+# gibt es kein Release (weder Forgejo noch GitHub). Dazu kommen SHA256SUMS.txt und SHA256SUMS.txt.minisig.
+# privat:-Zeilen gehören nur ins private Repo PlayStore-Builds (fürs öffentliche Release keine Pflicht).
+BlackMyData-Android-arm64-v8a-<ver>.apk
+BlackMyData-Android-armeabi-v7a-<ver>.apk
+BlackMyData-macOS-<ver>.zip
+BlackMyData-Windows-Setup-<ver>.exe
+BlackMyData-Windows-Portable-<ver>.zip
+BlackMyData-Linux-amd64-<ver>.deb
+BlackMyData-Linux-Portable-<ver>.tar.gz
+privat: BlackMyData-PlayStore-<ver>.aab
