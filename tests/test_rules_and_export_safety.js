@@ -52,6 +52,15 @@ t("more date formats, versions are no dates", () => {
   assert(!r.includes("date:1.5.15"), r);
 });
 
+t("AI categories cannot inject markup (code review B2)", () => {
+  const src = app.slice(app.indexOf("function safeCssToken"), app.indexOf("function showOcrInfobox"));
+  const safe = vm.runInNewContext(src + "; safeCssToken");
+  assert.strictEqual(safe('name" onmouseover="alert(1)'), "nameonmouseoveralert1");
+  assert.strictEqual(safe("iban"), "iban");
+  assert.strictEqual(safe(undefined), "");
+  assert(!app.includes("tag-${ent.category}"), "category is sanitized before it becomes a CSS class");
+});
+
 t("export safety paths are wired in", () => {
   assert(app.includes('pageInfo.ocrStatus === "failed" || pageInfo.ocrStatus === "unavailable"'), "OCR failure blackens the page");
   assert(app.includes("file.analysisSignature !== analysisSignature()"), "stale analysis is re-evaluated before export");

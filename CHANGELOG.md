@@ -1,5 +1,13 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Sicherer Export: Sobald eine Seite geschwärzt wird, werden alle Seiten als Bild neu erzeugt. Bisher konnten bei
+  manchen PDFs (vor allem Scans) die Bilder einer geschwärzten Seite unsichtbar in einer unveränderten Seite
+  mitreisen und mit Spezialwerkzeugen wieder herausgeholt werden. Dokumente ganz ohne Schwärzung bleiben unverändert scharf.
+- Die exportierte PDF enthält auf keiner Seite mehr leere Kommentar-Einträge.
+- Antworten einer lokalen KI können die Oberfläche nicht mehr manipulieren (Kategorien werden bereinigt).
+
 ## 0.1.8
 
 Neustart der Versionierung: BlackMyData erscheint ab jetzt für alle Plattformen gemeinsam als Version 0.1.8.

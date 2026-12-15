@@ -58,7 +58,7 @@ window.addEventListener("unhandledrejection", (event) => {
 
 // One version source (BMD-N3): every build writes versionName from android/app/build.gradle here (Gradle copyWebApp,
 // tools/version.sh --stamp). The literal is only the fallback for running app/static directly.
-const CURRENT_BUILD_VERSION = "0.1.8";
+const CURRENT_BUILD_VERSION = "0.1.9";
 
 // Visible version labels (<span class="app-version">) always show the build version, never a stale literal.
 // The script loads at the end of <body>, so the elements already exist.
@@ -83,6 +83,11 @@ function checkAndMigrateAppBuildVersion() {
   } catch (err) {
     console.warn("Could not check/migrate app build version:", err);
   }
+}
+
+/** B2: a value from outside (e.g. a category returned by an AI model) used as a CSS class or token: letters, digits, _ and - only. */
+function safeCssToken(value) {
+  return String(value ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
 }
 
 function showOcrInfobox(message, type = "warning") {
@@ -3370,6 +3375,25 @@ function getActiveFile() {
   return state.files.find((f) => f.id === state.activeFileId) || null;
 }
 
+/**
+ * B1: true when at least one page of the export will be rasterized (redaction boxes, failed OCR, annotations or form
+ * fields). Then no page may be copied 1:1, because copied pages can carry shared resources of the rasterized pages.
+ */
+async function exportNeedsRasterPage(file, excludedSet) {
+  for (let p = 0; p < file.pages_count; p++) {
+    const hasEntity = getPageEntities(file, p).some((ent) => !excludedSet.has(ent.id) && (ent.rects || []).length > 0);
+    const manualList = file.manualRedactions?.[p] || file.manualRedactions?.[String(p)] || [];
+    if (hasEntity || manualList.length > 0) return true;
+    const pageInfo = (file.pageContents || [])[p] || {};
+    if (pageInfo.ocrStatus === "failed" || pageInfo.ocrStatus === "unavailable") return true;
+    try {
+      const annots = await (await file.pdfDoc.getPage(p + 1)).getAnnotations();
+      if (Array.isArray(annots) && annots.length > 0) return true;
+    } catch (e) { /* treat as none */ }
+  }
+  return false;
+}
+
 function getPageEntities(fileOrData, pageNum) {
   const p = Number(pageNum) || 0;
   const eb =
@@ -3646,7 +3670,7 @@ async function analyzeFileInBrowser(file) {
         rawMatches.push({
           id: Math.random().toString(36).substring(2, 10),
           text: keptAi.text,
-          category: aiEnt.category || "name",
+          category: safeCssToken(aiEnt.category) || "name",
           confidence: 0.92,
           source: "ai"
         });
@@ -3761,6 +3785,11 @@ async function buildPhysicallyRedactedPdfBlob(file) {
   if (PDFLib) {
     const outPdfDoc = await PDFLib.PDFDocument.create();
 
+    // B1: pages copied 1:1 keep their resource dictionary. Many PDFs share one /Resources for all pages, so a copied
+    // clean page would carry the images of a redacted page into the output (invisible, but extractable). As soon as
+    // any page has to be rasterized, every page is rasterized.
+    const rasterizeAll = Boolean(state.settings.rasterize_all_pages) || await exportNeedsRasterPage(file, excludedSet);
+
     for (let p = 0; p < file.pages_count; p++) {
       setLoadingPhase(4, {
         progressPct: Math.round(35 + ((p + 1) / file.pages_count) * 60),
@@ -3793,8 +3822,7 @@ async function buildPhysicallyRedactedPdfBlob(file) {
         hasAnnotations = Array.isArray(annots) && annots.length > 0;
       } catch (e) { /* treat as none */ }
 
-      // Hybrid vector copy ONLY for unencrypted sources on pages with NO redactions, unless full rasterization is requested
-      const rasterizeAll = Boolean(state.settings.rasterize_all_pages);
+      // Hybrid vector copy ONLY for unencrypted sources when no page of the document is rasterized (B1)
       if (srcPdfDoc && !srcPdfDoc.isEncrypted && !rasterizeAll && boxesToBurn.length === 0 && !ocrFailed && !hasAnnotations) {
         // Page WITHOUT redactions: copy 1:1 original vector page (zero quality loss, minimal size)
         const [copiedPage] = await outPdfDoc.copyPages(srcPdfDoc, [p]);
@@ -3894,6 +3922,11 @@ async function buildPhysicallyRedactedPdfBlob(file) {
       // Ignore if flatten fails or if form has no fields
     }
     outPdfDoc.catalog.delete(PDFLib.PDFName.of("AcroForm"));
+    // flatten() may leave an (empty) /Annots array on the pages; no output page carries annotations.
+    for (const outPage of outPdfDoc.getPages()) {
+      outPage.node.delete(PDFLib.PDFName.of("Annots"));
+      outPage.node.delete(PDFLib.PDFName.of("AA"));
+    }
     // Strip document-level actions, names (attachments, embedded files), and open actions
     outPdfDoc.catalog.delete(PDFLib.PDFName.of("AA"));
     outPdfDoc.catalog.delete(PDFLib.PDFName.of("Names"));
@@ -4282,7 +4315,7 @@ async function _forceOcrOnCurrentPageImpl() {
         rawMatches.push({
           id: Math.random().toString(36).substring(2, 10),
           text: keptAi.text,
-          category: aiEnt.category || "name",
+          category: safeCssToken(aiEnt.category) || "name",
           confidence: 0.92,
           source: "ai"
         });
@@ -4394,7 +4427,7 @@ function renderDetectedEntitiesList(entities) {
 
       item.innerHTML = `
         <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;" title="${escapeHtml(labelDe)}: ${escapeHtml(ent.text)}">
-          <span class="category-tag tag-${ent.category}">${escapeHtml(labelDe)}</span>
+          <span class="category-tag tag-${safeCssToken(ent.category)}">${escapeHtml(labelDe)}</span>
           <strong>${escapeHtml(ent.text)}</strong>${badgeSuffix}
         </div>
         <input type="checkbox" ${isExcluded ? "" : "checked"} onclick="event.stopPropagation(); toggleEntityFromList('${ent.id}')" />
@@ -4940,7 +4973,7 @@ function reEvaluateFileEntitiesWithSensitivity(file, level) {
         rawMatches.push({
           id: Math.random().toString(36).substring(2, 10),
           text: keptAi.text,
-          category: aiEnt.category || "name",
+          category: safeCssToken(aiEnt.category) || "name",
           confidence: 0.92,
           source: "ai"
         });

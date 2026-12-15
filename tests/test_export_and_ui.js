@@ -154,6 +154,45 @@ function createVmSandbox() {
     assert.strictEqual(outDocRaster.getProducer(), "blackMyData", "Producer sanitized");
     console.log("  ✓ PASS: rasterize_all_pages setting correctly rasterizes all pages for maximum paranoia/security");
 
+    // Test 1c (code review B1): pages sharing one /Resources dictionary. Page 1 (a scan = image) is redacted, page 2
+    // is clean. A 1:1 copy of page 2 would carry the image of page 1 into the output, where tools can extract it.
+    vm.runInContext("state.settings.rasterize_all_pages = false;", sandbox);
+    const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    const sharedDoc = await PDFDocument.create();
+    const scan = await sharedDoc.embedPng(pngBytes);
+    const s1 = sharedDoc.addPage([595, 842]);
+    s1.drawImage(scan, { x: 0, y: 0, width: 595, height: 842 });
+    const s2 = sharedDoc.addPage([595, 842]);
+    s2.drawText("Harmless second page");
+    // Both pages use the same resource dictionary (common in scanner and office PDFs).
+    const sharedRes = sharedDoc.context.register(s1.node.Resources());
+    s1.node.set(PDFName.of("Resources"), sharedRes);
+    s2.node.set(PDFName.of("Resources"), sharedRes);
+    const sharedBytes = await sharedDoc.save();
+    const imageFilters = (doc) => doc.context.enumerateIndirectObjects()
+      .map(([, obj]) => obj)
+      .filter((obj) => obj && obj.dict && String(obj.dict.get(PDFName.of("Subtype"))) === "/Image")
+      .map((obj) => String(obj.dict.get(PDFName.of("Filter"))));
+    const sharedFile = {
+      ...file,
+      filename: "shared_resources.pdf",
+      arrayBuffer: sharedBytes.buffer.slice(sharedBytes.byteOffset, sharedBytes.byteOffset + sharedBytes.byteLength),
+      analysisData: { entities_by_page: { 0: [{ id: "scan1", category: "names", rects: [[10, 10, 300, 300]] }], 1: [] } },
+      manualRedactions: {}
+    };
+    const resShared = await sandbox.buildPhysicallyRedactedPdfBlob(sharedFile);
+    const outShared = await PDFDocument.load(Buffer.from(await resShared.blob.arrayBuffer()), { updateMetadata: false });
+    assert.strictEqual(outShared.getPageCount(), 2, "Shared-resources output keeps both pages");
+    const filters = imageFilters(outShared);
+    assert(filters.length >= 2 && filters.every((f) => f === "/DCTDecode"),
+      "Only rasterized page images (JPEG) may be in the output, never the original scan image: " + filters.join(","));
+    // Without any redaction the document is still copied 1:1 (vector quality kept).
+    const cleanFile = { ...sharedFile, analysisData: { entities_by_page: { 0: [], 1: [] } } };
+    const resClean = await sandbox.buildPhysicallyRedactedPdfBlob(cleanFile);
+    const outClean = await PDFDocument.load(Buffer.from(await resClean.blob.arrayBuffer()), { updateMetadata: false });
+    assert(imageFilters(outClean).includes("/FlateDecode"), "A document without redactions is copied 1:1");
+    console.log("  ✓ PASS: B1 – a redacted page's image never travels with a copied page through shared /Resources");
+
     // ----------------------------------------------------------------------------
     // TEST 2: Rotated PDF Viewport Coordinate Mapping
     // ----------------------------------------------------------------------------
