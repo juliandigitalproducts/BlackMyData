@@ -58,7 +58,7 @@ window.addEventListener("unhandledrejection", (event) => {
 
 // One version source (BMD-N3): every build writes versionName from android/app/build.gradle here (Gradle copyWebApp,
 // tools/version.sh --stamp). The literal is only the fallback for running app/static directly.
-const CURRENT_BUILD_VERSION = "0.1.9";
+const CURRENT_BUILD_VERSION = "0.1.10";
 
 // Visible version labels (<span class="app-version">) always show the build version, never a stale literal.
 // The script loads at the end of <body>, so the elements already exist.
@@ -88,6 +88,14 @@ function checkAndMigrateAppBuildVersion() {
 /** B2: a value from outside (e.g. a category returned by an AI model) used as a CSS class or token: letters, digits, _ and - only. */
 function safeCssToken(value) {
   return String(value ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+}
+
+/**
+ * B3: the only way to open a PDF with pdf.js. pdf.js 3.x has CVE-2024-4367 (code run through crafted fonts);
+ * isEvalSupported: false blocks it. The option is forced here so a new call cannot forget it.
+ */
+function openPdfSafely(params) {
+  return window.pdfjsLib.getDocument({ ...params, isEvalSupported: false });
 }
 
 function showOcrInfobox(message, type = "warning") {
@@ -3498,10 +3506,9 @@ async function handleFilesUpload(fileList) {
         arrayBuffer = await rawFile.arrayBuffer();
       }
 
-      const loadingTask = window.pdfjsLib.getDocument({
+      const loadingTask = openPdfSafely({
         data: arrayBuffer.slice(0),
         stopAtErrors: false,
-        isEvalSupported: false,
         useSystemFonts: true,
         disableFontFace: false
       });

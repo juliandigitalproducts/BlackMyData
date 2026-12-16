@@ -61,6 +61,12 @@ t("AI categories cannot inject markup (code review B2)", () => {
   assert(!app.includes("tag-${ent.category}"), "category is sanitized before it becomes a CSS class");
 });
 
+t("every PDF load goes through openPdfSafely (code review B3, CVE-2024-4367)", () => {
+  assert.strictEqual((app.match(/pdfjsLib\.getDocument\(/g) || []).length, 1, "only the wrapper calls getDocument");
+  const body = app.slice(app.indexOf("function openPdfSafely"), app.indexOf("function showOcrInfobox"));
+  assert(body.includes("...params, isEvalSupported: false"), "the wrapper forces isEvalSupported: false last");
+});
+
 t("export safety paths are wired in", () => {
   assert(app.includes('pageInfo.ocrStatus === "failed" || pageInfo.ocrStatus === "unavailable"'), "OCR failure blackens the page");
   assert(app.includes("file.analysisSignature !== analysisSignature()"), "stale analysis is re-evaluated before export");

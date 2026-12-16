@@ -1,6 +1,10 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.1.10
+
+- PDFs werden immer mit abgeschalteter Skript-Ausführung geöffnet, auch bei künftigen Erweiterungen (Schutz gegen präparierte Schriftarten).
+
+## 0.1.9
 
 - Sicherer Export: Sobald eine Seite geschwärzt wird, werden alle Seiten als Bild neu erzeugt. Bisher konnten bei
   manchen PDFs (vor allem Scans) die Bilder einer geschwärzten Seite unsichtbar in einer unveränderten Seite
