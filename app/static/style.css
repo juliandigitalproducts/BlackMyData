@@ -248,7 +248,12 @@ body {
 }
 
 /* Dropzone */
+.dropzone > span { display: block; }
+.dropzone:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 3px; }
 .dropzone {
+  width: 100%;
+  color: inherit;
+  font: inherit;
   border: 2px dashed var(--border-color);
   border-radius: var(--radius-lg);
   padding: 2.5rem 1.5rem;
@@ -322,7 +327,7 @@ body {
 /* Mode Selection Cards (Fast vs Good) */
 .mode-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1rem;
 }
 
@@ -530,7 +535,7 @@ body {
 /* Coarse Category Pills */
 .coarse-pills-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 0.65rem;
 }
 
@@ -563,7 +568,7 @@ body {
 /* Granular Groups Grid */
 .granular-groups-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 1rem;
 }
 
@@ -704,7 +709,7 @@ body {
 /* Preset Selector */
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 1rem;
   margin: 0.75rem 0 0;
 }
@@ -1214,7 +1219,7 @@ body {
 
 .checkbox-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: 0.75rem;
 }
 
@@ -1273,12 +1278,13 @@ body {
 
 .privacy-guarantees-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
 
 .privacy-guarantee-item {
+  overflow-wrap: anywhere;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1318,7 +1324,7 @@ body {
 
 .about-meta-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 0.85rem;
   margin-bottom: 1rem;
 }
@@ -2016,4 +2022,16 @@ body {
 /* On phones the header with its six buttons is a third of the screen – it scrolls away instead of staying on top. */
 @media (max-width: 760px) {
   .app-header { position: static; }
+  .wizard-header { gap: .5rem; padding: 1rem; overflow-wrap: anywhere; }
+  .wizard-header > button { flex-shrink: 0; min-width: 44px; min-height: 44px; }
+  .wizard-steps-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .5rem; }
+  .wizard-step-dot { min-height: 44px; overflow-wrap: anywhere; }
+  .mode-card { overflow-wrap: anywhere; }
+  .mode-card-badge { position: static; display: inline-block; margin-bottom: .6rem; }
+}
+
+@media (max-width: 420px) {
+  .wizard-header img { display: none; }
+  .wizard-header h2 { hyphens: auto; }
+  .wizard-step-dot { flex-direction: column; text-align: center; gap: .25rem; padding: .25rem; }
 }

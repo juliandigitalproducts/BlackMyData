@@ -7,8 +7,8 @@
        connect-src http/https: the optional AI server the user configures (usually in the own network). -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http: https: blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <title>BlackMyData – DSGVO PDF-Schwärzung (100% im Browser &amp; Optionale Lokale KI)</title>
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=0.1.10" />
-  <link rel="stylesheet" href="./style.css?v=0.1.10" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=0.1.11" />
+  <link rel="stylesheet" href="./style.css?v=0.1.11" />
 </head>
 <body>
 
@@ -74,12 +74,12 @@
     <section id="tab-batch" class="tab-content active">
       <!-- Dropzone -->
       <div class="glass-card">
-        <div id="dropzone" class="dropzone">
-          <div class="dropzone-icon">📥</div>
-          <div class="dropzone-text">PDF-Dateien oder Bilder hier ablegen oder klicken zum Auswählen</div>
-          <div class="dropzone-subtext">100% DSGVO-sicher im Browser-Arbeitsspeicher • PDFs &amp; Bilder (PNG, JPG, WEBP, BMP) • Export immer als PDF</div>
-          <input type="file" id="fileInput" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/tiff,image/bmp,.png,.jpg,.jpeg,.webp,.tiff,.tif,.bmp" style="display: none;" />
-        </div>
+        <button type="button" id="dropzone" class="dropzone">
+          <span class="dropzone-icon">📥</span>
+          <span class="dropzone-text">PDF-Dateien oder Bilder auswählen oder hier ablegen</span>
+          <span class="dropzone-subtext">Verarbeitung im Browser • PDFs &amp; Bilder (PNG, JPG, WEBP, BMP) • Export immer als PDF</span>
+        </button>
+        <input type="file" id="fileInput" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/tiff,image/bmp,.png,.jpg,.jpeg,.webp,.tiff,.tif,.bmp" style="display: none;" />
         <div style="margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.82rem; color: #94a3b8; text-align: center; flex-wrap: wrap;">
           <span>🌐 <strong>Browser-Empfehlung:</strong> Für maximale OCR-Geschwindigkeit und hochauflösende Scans wird ein <strong>Chromium-Browser</strong> (Google Chrome, Microsoft Edge, Brave) empfohlen. Safari &amp; Firefox werden ebenfalls unterstützt.</span>
         </div>
@@ -679,7 +679,7 @@
 
     <!-- TAB 3: FINE-TUNED SETTINGS & AI CONFIG -->
     <section id="tab-settings" class="tab-content">
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 1.5rem;">
         <!-- Redaction Style & Export Filename -->
         <div class="glass-card">
           <div class="card-title">🎨 Schwärzungs-Stil &amp; Export-Dateiname</div>
@@ -1519,13 +1519,13 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Local Vendor Libraries (Self-Contained Browser-Edition) -->
-  <script src="./vendor/pdf.min.js?v=0.1.10"></script>
-  <script src="./vendor/pdf-lib.min.js?v=0.1.10"></script>
-  <script src="./vendor/jszip.min.js?v=0.1.10"></script>
-  <script src="./vendor/tesseract.min.js?v=0.1.10"></script>
+  <script src="./vendor/pdf.min.js?v=0.1.11"></script>
+  <script src="./vendor/pdf-lib.min.js?v=0.1.11"></script>
+  <script src="./vendor/jszip.min.js?v=0.1.11"></script>
+  <script src="./vendor/tesseract.min.js?v=0.1.11"></script>
   <!-- BlackMyData Client-Side OCR Utilities & PII Engine -->
-  <script src="./ocr_utils.js?v=0.1.10"></script>
-  <script src="./pii_engine.js?v=0.1.10"></script>
-  <script src="./strato_app.js?v=0.1.10"></script>
+  <script src="./ocr_utils.js?v=0.1.11"></script>
+  <script src="./pii_engine.js?v=0.1.11"></script>
+  <script src="./strato_app.js?v=0.1.11"></script>
 </body>
 </html>

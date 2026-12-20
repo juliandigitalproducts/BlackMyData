@@ -58,7 +58,7 @@ window.addEventListener("unhandledrejection", (event) => {
 
 // One version source (BMD-N3): every build writes versionName from android/app/build.gradle here (Gradle copyWebApp,
 // tools/version.sh --stamp). The literal is only the fallback for running app/static directly.
-const CURRENT_BUILD_VERSION = "0.1.10";
+const CURRENT_BUILD_VERSION = "0.1.11";
 
 // Visible version labels (<span class="app-version">) always show the build version, never a stale literal.
 // The script loads at the end of <body>, so the elements already exist.

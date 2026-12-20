@@ -124,8 +124,27 @@ const SALUTATIONS_PATTERN =
   "(?:Herrn?[ \\t]+Prof\\.[ \\t]+Dr\\.(?:[ \\t]+med\\.)?|Frau[ \\t]+Prof\\.[ \\t]+Dr\\.(?:[ \\t]+med\\.)?|" +
   "Herrn?[ \\t]+Dr\\.(?:[ \\t]+med\\.)?|Frau[ \\t]+Dr\\.(?:[ \\t]+med\\.)?|" +
   "Prof\\.[ \\t]+Dr\\.(?:[ \\t]+med\\.)?|Dr\\.[ \\t]+med\\.|Dr\\.[ \\t]+jur\\.|" +
+  "Mrs?\\.?|Ms\\.?|Miss|Monsieur|Madame|Mme\\.?|Señor(?:a)?|Sr(?:a)?\\.?|" +
   "Herrn?|Frau|Dr\\.|Prof\\.|Dipl\\.-Ing\\.|Familie|Ehepaar|Gebrüder|" +
   "RA|Rechtsanwalt|Rechtsanwältin|Notar|Notarin|Kollege|Kollegin|Tante|Onkel|Liebe(?:r)?|Hallo)";
+
+// Preserve hyphens and apostrophes inside formal names, including O'Neill and D’Angelo.
+const NAME_WORD = /\p{Lu}[\p{Ll}\p{M}]{1,24}(?:[-'’]\p{Lu}[\p{Ll}\p{M}]{1,24}){0,2}|[\p{Lu}]['’]\p{Lu}[\p{Ll}\p{M}]{1,24}/u.source;
+const FORMAL_NAME = '((?:' + NAME_WORD + ')(?:[ \\t]+(?:' + NAME_WORD + ')){0,2})(?![\\p{L}\\p{M}])';
+const GIVEN_LABELS = new Set(["vorname", "first name", "given name", "prénom", "prenom", "nombre"]);
+const FAMILY_LABELS = new Set(["nachname", "last name", "surname", "family name", "nom", "nom de famille", "apellido", "apellidos"]);
+const INTERNATIONAL_LABELS = [...GIVEN_LABELS, ...FAMILY_LABELS].join("|");
+
+// Keep the original OCR spacing so the last letter stays inside the redaction.
+function namePrefix(raw, allowTitle) {
+  let end = 0;
+  for (const word of raw.matchAll(/\S+/g)) {
+    const token = word[0].toLowerCase();
+    if (STOPWORDS.has(token) && !(allowTitle && !end && TITLE_TOKENS.has(token))) break;
+    end = word.index + word[0].length;
+  }
+  return raw.slice(0, end);
+}
 
 const CONTEXTUAL_ROLE_PATTERN =
   "(?:Familie|Ehepaar|Gebrüder|Kollege|Kollegin|Patient|Patientin|Mandant|Mandantin|" +
@@ -562,7 +581,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
   const normSens = ["minimal", "low", "balanced", "high", "maximum"].includes(sensitivity) ? sensitivity : "balanced";
 
   // 1. E-Mails
-  const emailRe = /\b[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+\b/g;
+  const emailRe = /\b[a-zA-Z0-9_.+-]+[ \t]{0,2}@[ \t]{0,2}[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+\b/g;
   let m;
   while ((m = emailRe.exec(text)) !== null) {
     nonNameSpans.push([m.index, m.index + m[0].length]);
@@ -900,27 +919,15 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
 
   if (wantAnyName) {
     // A. Salutations + Name
-    const salNameRe = new RegExp(`(?:^|[^a-zA-ZäöüÄÖÜß])(${SALUTATIONS_PATTERN})[ \\t]+([A-ZÄÖÜ][a-zäöüß]{2,20}(?:[ \\t]+[A-ZÄÖÜ][a-zäöüß]{2,20}){0,2})(?![A-Za-zÄÖÜäöüß])`, "g");
+    const salNameRe = new RegExp('(?:^|[^\\p{L}\\p{M}])(' + SALUTATIONS_PATTERN + ')[ \\t]+' + FORMAL_NAME, "gu");
     while ((m = salNameRe.exec(text)) !== null) {
-      const salPart = m[1].trim();
-      const rawNamePart = m[2].trim();
-      const rawTokens = rawNamePart.split(/\s+/);
-      const validTokens = [];
-      for (const tok of rawTokens) {
-        if (TITLE_TOKENS.has(tok.toLowerCase().replace(/\.$/, "")) && validTokens.length === 0) {
-          validTokens.push(tok);
-        } else if (!STOPWORDS.has(tok.toLowerCase())) {
-          validTokens.push(tok);
-        } else {
-          break;
-        }
-      }
-      if (validTokens.length === 0) continue;
-      const namePart = validTokens.join(" ");
+      const salPart = m[1];
+      const namePart = namePrefix(m[2], true);
+      if (!namePart) continue;
       const fullMatchOffset = m[0].indexOf(m[1]);
       const salStart = m.index + fullMatchOffset;
       const salEnd = salStart + m[1].length;
-      const sIdx = m.index + m[0].indexOf(m[2]);
+      const sIdx = m.index + m[0].length - m[2].length;
       const eIdx = sIdx + namePart.length;
 
       if (!spanOverlaps(sIdx, eIdx, nonNameSpans) && !isGrammaticallyExcluded(text, sIdx, eIdx)) {
@@ -933,33 +940,27 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
     }
 
     // B. Form Fields
-    const fieldNameRe = /\b(Name|Vorname|Nachname|Patient(?:in)?|Mandant(?:in)?|Kunde|Kundin|Vertragspartner(?:in)?|gez\.|gezeichnet|Unterschrift)[: \t]+([A-ZÄÖÜ][a-zäöüß]{2,20}(?:[ \t]+[A-ZÄÖÜ][a-zäöüß]{2,20}){0,2})(?![A-Za-zÄÖÜäöüß])/gi;
+    // Require punctuation for foreign field labels to avoid treating prose as a name.
+    const labels = /Name|Vorname|Nachname|Patient(?:in)?|Mandant(?:in)?|Kunde|Kundin|Vertragspartner(?:in)?|gez\.|gezeichnet|Unterschrift/.source;
+    const fieldNameRe = new RegExp('\\b(' + labels + '|(?:' + INTERNATIONAL_LABELS + ')(?=[ \\t]*:))[: \\t]+' + FORMAL_NAME, "giu");
     while ((m = fieldNameRe.exec(text)) !== null) {
-      const fieldLbl = m[1].trim();
-      const rawVal = m[2].trim();
-      const validTokens = [];
-      for (const tok of rawVal.split(/\s+/)) {
-        if (!STOPWORDS.has(tok.toLowerCase())) {
-          validTokens.push(tok);
-        } else {
-          break;
-        }
-      }
-      if (validTokens.length === 0) continue;
-      const val = validTokens.join(" ");
-      const sIdx = m.index + m[0].indexOf(m[2]);
+      const fieldLbl = m[1].toLowerCase();
+      const val = namePrefix(m[2], false);
+      if (!val) continue;
+      const sIdx = m.index + m[0].length - m[2].length;
       const eIdx = sIdx + val.length;
       if (!spanOverlaps(sIdx, eIdx, nonNameSpans) && !spanOverlaps(sIdx, eIdx, coveredNameSpans)) {
         if (!isGrammaticallyExcluded(text, sIdx, eIdx)) {
           coveredNameSpans.push([sIdx, eIdx]);
-          const lblHint = ["vorname", "nachname"].includes(fieldLbl.toLowerCase()) ? fieldLbl : (validTokens.length === 1 ? "nachname" : "");
+          const lblHint = GIVEN_LABELS.has(fieldLbl) ? "vorname"
+            : FAMILY_LABELS.has(fieldLbl) || !/\s/.test(val) ? "nachname" : "";
           emitGranularNameParts(matches, val, sIdx, eIdx, 0.95, "heuristic", categories, "", -1, -1, lblHint, discoveredFirstNames, discoveredLastNames);
         }
       }
     }
 
     // B2. Contextual Role Triggers
-    const roleNameRe = new RegExp(`\\b(${CONTEXTUAL_ROLE_PATTERN})[ \\t]+([A-ZÄÖÜ][a-zäöüß]{2,25}(?:[ \\t]+[A-ZÄÖÜ][a-zäöüß]{2,25})?)(?![A-Za-zÄÖÜäöüß])`, "g");
+    const roleNameRe = new RegExp(`\\b(${CONTEXTUAL_ROLE_PATTERN})[ \\t]+(\\p{Lu}[\\p{Ll}\\p{M}]{2,25}(?:[ \\t]+\\p{Lu}[\\p{Ll}\\p{M}]{2,25})?)(?![\\p{L}\\p{M}])`, "gu");
     while ((m = roleNameRe.exec(text)) !== null) {
       const rawVal = m[2].trim();
       const validTokens = [];
@@ -995,7 +996,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
     }
 
     // C. Known First Name + Last Name Pair
-    const pairRe = /\b([A-ZÄÖÜ][a-zäöüß]{2,20})[ \t]+([A-ZÄÖÜ][a-zäöüß]{2,25})(?![A-Za-zÄÖÜäöüß])/g;
+    const pairRe = /\b(\p{Lu}[\p{Ll}\p{M}]{2,20})[ \t]+(\p{Lu}[\p{Ll}\p{M}]{2,25})(?![\p{L}\p{M}])/gu;
     while ((m = pairRe.exec(text)) !== null) {
       const first = m[1];
       const last = m[2];
@@ -1011,7 +1012,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
     }
 
     // D. Subordinating Clauses ('dass Rose nach hause geht')
-    const subordRe = new RegExp(`\\b(?:dass|das|weil|ob|wenn|als|während|nachdem|bevor|obwohl|damit|falls)\\s+([A-ZÄÖÜ][a-zäöüß]{2,20})(?![A-Za-zÄÖÜäöüß])[^.!?\\n;]{0,40}?\\b${ACTION_VERBS_PATTERN}\\b`, "g");
+    const subordRe = new RegExp(`\\b(?:dass|das|weil|ob|wenn|als|während|nachdem|bevor|obwohl|damit|falls)\\s+(\\p{Lu}[\\p{Ll}\\p{M}]{2,20})(?![\\p{L}\\p{M}])[^.!?\\n;]{0,40}?\\b${ACTION_VERBS_PATTERN}\\b`, "gu");
     while ((m = subordRe.exec(text)) !== null) {
       const name = m[1].trim();
       const sIdx = m.index + m[0].indexOf(m[1]);
@@ -1025,7 +1026,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
     }
 
     // E1 & E2. Verba Dicendi
-    const vdBeforeNameRe = new RegExp(`\\b${VERBA_DICENDI_PATTERN}[ \\t]+([A-ZÄÖÜ][a-zäöüß]{2,25})(?![A-Za-zÄÖÜäöüß])`, "g");
+    const vdBeforeNameRe = new RegExp(`\\b${VERBA_DICENDI_PATTERN}[ \\t]+(\\p{Lu}[\\p{Ll}\\p{M}]{2,25})(?![\\p{L}\\p{M}])`, "gu");
     while ((m = vdBeforeNameRe.exec(text)) !== null) {
       const name = m[1].trim();
       const sIdx = m.index + m[0].lastIndexOf(m[1]);
@@ -1038,7 +1039,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
       }
     }
 
-    const vdAfterNameRe = new RegExp(`\\b([A-ZÄÖÜ][a-zäöüß]{2,25})[ \\t]+${VERBA_DICENDI_PATTERN}\\b`, "g");
+    const vdAfterNameRe = new RegExp(`\\b(\\p{Lu}[\\p{Ll}\\p{M}]{2,25})[ \\t]+${VERBA_DICENDI_PATTERN}\\b`, "gu");
     while ((m = vdAfterNameRe.exec(text)) !== null) {
       const name = m[1].trim();
       const sIdx = m.index;
@@ -1052,7 +1053,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
     }
 
     // F. Action Verbs & Aux Participles
-    const actRe = new RegExp(`\\b([A-ZÄÖÜ][a-zäöüß]{2,25})[ \\t]+${ACTION_VERBS_PATTERN}\\b`, "g");
+    const actRe = new RegExp(`\\b(\\p{Lu}[\\p{Ll}\\p{M}]{2,25})[ \\t]+${ACTION_VERBS_PATTERN}\\b`, "gu");
     while ((m = actRe.exec(text)) !== null) {
       const name = m[1].trim();
       const nl = name.toLowerCase();
@@ -1066,7 +1067,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
       }
     }
 
-    const auxRe = new RegExp(`\\b([A-ZÄÖÜ][a-zäöüß]{2,25})[ \\t]+(?:hat|hatte)\\b[^.!?\\n;]{0,45}?\\b${AUX_PARTICIPLE_VERBS_PATTERN}\\b`, "g");
+    const auxRe = new RegExp(`\\b(\\p{Lu}[\\p{Ll}\\p{M}]{2,25})[ \\t]+(?:hat|hatte)\\b[^.!?\\n;]{0,45}?\\b${AUX_PARTICIPLE_VERBS_PATTERN}\\b`, "gu");
     while ((m = auxRe.exec(text)) !== null) {
       const name = m[1].trim();
       const nl = name.toLowerCase();
@@ -1082,7 +1083,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
 
     // H. Standalone First Names, Standalone Last Names & Polysemous Names with Context
     if (normSens !== "minimal") {
-      const wordRe = /\b([A-ZÄÖÜ][a-zäöüß]{2,25})(?![A-Za-zÄÖÜäöüß])/g;
+      const wordRe = /\b(\p{Lu}[\p{Ll}\p{M}]{2,25})(?![\p{L}\p{M}])/gu;
       while ((m = wordRe.exec(text)) !== null) {
         const tok = m[1];
         const tokLower = tok.toLowerCase();
@@ -1153,7 +1154,7 @@ function detectPiiRulesJS(text, categories, exceptions, knownNames = null, sensi
     const discLastLower = new Set(Array.from(discoveredLastNames).map((w) => w.toLowerCase()).filter((w) => !STOPWORDS.has(w)));
 
     if (discFirstLower.size > 0 || discLastLower.size > 0) {
-      const corefRe = /\b([A-ZÄÖÜ][a-zäöüß]{2,25})(?![A-Za-zÄÖÜäöüß])/g;
+      const corefRe = /\b(\p{Lu}[\p{Ll}\p{M}]{2,25})(?![\p{L}\p{M}])/gu;
       while ((m = corefRe.exec(text)) !== null) {
         const tok = m[1];
         const tokLower = tok.toLowerCase();

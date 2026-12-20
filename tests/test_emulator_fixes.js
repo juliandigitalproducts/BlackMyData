@@ -160,7 +160,8 @@ const t = async (name, fn) => {
   await t("B-U9: names ending in ß/umlaut are hit whole, never cut off", () => {
     const { s } = createSandbox();
     const cats = { names: true, addresses: true, emails: true, phones: true, ibans: true, orgs: true };
-    for (const [text, name] of [["Kunde: Jürgen Weiß", "Jürgen Weiß"], ["Sehr geehrter Herr Jürgen Weiß,", "Jürgen Weiß"],
+    for (const [text, name] of [["Frau José García", "José García"], ["Herr François Lefèvre", "François Lefèvre"],
+      ["Name: Élodie Noël", "Élodie Noël"], ["Kunde: Jürgen Weiß", "Jürgen Weiß"], ["Sehr geehrter Herr Jürgen Weiß,", "Jürgen Weiß"],
       ["Gespräch mit Frau Anna Strauß heute.", "Anna Strauß"], ["10115 Gießen und Herr Peter Groß", "Peter Groß"]]) {
       const res = s.window.BlackMyDataPII.detectPiiRulesJS(text, cats, [], null, "balanced");
       const texts = (res.entities || res).map((e) => e.text);

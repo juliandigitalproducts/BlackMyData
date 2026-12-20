@@ -205,6 +205,25 @@ assert(wordsL1.length < wordsL3.length, "Level 1 filters out lower confidence wo
 assert(wordsL3.length < wordsL5.length, "Level 5 accepts faint / low-contrast OCR words down to 15%");
 assert(wordsL5.some(w => w.text === "FaintStampText"), "Level 5 includes faint stamp / degraded text (confidence 25%)");
 
+// A partial match is dangerous: the rest of the name remains visible after export.
+for (const [prefix, name] of [
+  ["Surname: ", "Parker"], ["Nom de famille : ", "Dubois"], ["Apellido: ", "Romero"],
+  ["Mrs. ", "Alice Westbrook"], ["Madame ", "Sophie Laurent"], ["Señora ", "Inés Pérez"],
+  ["Herr ", "Jean-Luc O’Neill"], ["Name: ", "Marie-Claire D'Angelo"],
+  ["Frau ", "Anne   Winter"], ["Nachname: ", "Müller-Schmidt"]
+]) {
+  const text = prefix + name;
+  const hits = detectPiiRulesJS(text, { names: true }, []);
+  assert(hits.some(hit => hit.category === "name" && text.slice(hit.start, hit.end) === name),
+    "Complete name span in " + text);
+}
+for (const label of ["Prénom", "First name", "Nombre"]) {
+  const hits = detectPiiRulesJS(label + ": Lucie", {granularity: "granular", first_names: true}, []);
+  assert(hits.some(hit => hit.category === "first_name" && hit.text === "Lucie"), label + " is a given name");
+}
+assert(!detectPiiRulesJS("The surname field is optional.", { names: true }, []).length,
+  "Field labels in English prose are not personal data");
+
 console.log("\n============================================================");
 console.log(` Verification Summary: ${passedTests} / ${totalTests} assertions passed!`);
 console.log("============================================================\n");

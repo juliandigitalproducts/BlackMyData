@@ -24,19 +24,29 @@ const cases = only.length ? corpus.cases.filter((c) => only.some((o) => c.file.s
 const OUT = path.join(__dirname, "out");
 const OCR = !process.env.BMD_HARNESS_NO_OCR;
 
-async function scanPng(page) {
+async function scanPng(page, scan) {
   // A "scanned" letter: text drawn into a bitmap (no text layer).
-  const b64 = await page.evaluate(() => {
+  const b64 = await page.evaluate((scan) => {
     const c = document.createElement("canvas");
     c.width = 1240; c.height = 1754;
     const x = c.getContext("2d");
-    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
-    x.fillStyle = "#000"; x.font = "36px serif";
-    ["Sehr geehrter Herr Max Mustermann,", "Ihre IBAN lautet DE89 3704 0044 0532 0130 00.",
-      "E-Mail: max.mustermann@example.com", "Wohnhaft in der Musterstrasse 12, 10115 Berlin."]
-      .forEach((t, i) => x.fillText(t, 100, 200 + i * 70));
+    x.fillStyle = scan.paper;
+    x.fillRect(0, 0, c.width, c.height);
+    x.rotate(scan.angle);
+    x.fillStyle = scan.ink;
+    x.font = scan.font;
+    scan.lines.forEach((text, i) => {
+      const y = 200 + i * 90;
+      if (!scan.freehand) return x.fillText(text, 100, y);
+      // Repeatable, pen-like baseline variation. No dependency on installed script fonts.
+      let left = 100;
+      for (const [j, letter] of Array.from(text).entries()) {
+        x.fillText(letter, left, y + Math.sin(j * 1.5) * 1.5);
+        left += x.measureText(letter).width;
+      }
+    });
     return c.toDataURL("image/png").split(",")[1];
-  });
+  }, scan);
   return Buffer.from(b64, "base64");
 }
 
@@ -54,23 +64,21 @@ async function scanPng(page) {
   page.on("dialog", (d) => d.dismiss());
   await openApp(page, url);
 
-  const scan = await scanPng(page);
   const results = [];
   let failed = 0;
 
   for (const c of cases) {
     const started = Date.now();
-    const r = { file: c.file, title: c.title, problems: [], knownGapsFound: [] };
+    const r = { file: c.file, title: c.title, problems: [] };
     try {
       const inFile = path.join(OUT, "input", c.file);
-      const bytes = await c.build({ scanPng: scan });
+      const bytes = await c.build({ scanPng: (scan) => scanPng(page, scan) });
       fs.writeFileSync(inFile, bytes);
 
       // Positive control: the checker must find every needle in the input, otherwise the case proves nothing.
-      const all = [...c.needles, ...(c.knownGaps || [])];
-      const inHits = await findNeedles(page, bytes, all, { ocr: Boolean(c.ocrControl), file: inFile });
+      const inHits = await findNeedles(page, bytes, c.needles, { ocr: Boolean(c.ocrControl), file: inFile });
       const seen = new Set(Object.values(inHits.hits).flat());
-      const missing = all.filter((n) => !seen.has(n));
+      const missing = c.needles.filter((n) => !seen.has(n));
       if (missing.length) r.problems.push(`Kontrolle: im Eingang nicht gefunden: ${missing.join(", ")}`);
       const ocrMissing = (c.ocrControl || []).filter((n) => !(inHits.hits.ocr || []).includes(n));
       if (ocrMissing.length) r.problems.push(`Kontrolle: OCR liest im Eingang nicht: ${ocrMissing.join(", ")}`);
@@ -87,13 +95,10 @@ async function scanPng(page) {
       const outBytes = fs.readFileSync(outFile);
       r.hits = await page.evaluate(() => Object.values(state.files[0].entities_by_page || {}).flat().map((e) => `${e.category}:${e.text}`));
 
-      const out = await findNeedles(page, outBytes, all, { ocr: OCR, file: outFile });
+      const out = await findNeedles(page, outBytes, c.needles, { ocr: OCR, file: outFile });
       r.pages = out.pages;
       for (const [ch, found] of Object.entries(out.hits)) {
-        const real = found.filter((n) => c.needles.includes(n));
-        const gaps = found.filter((n) => !c.needles.includes(n));
-        if (real.length) r.problems.push(`PII im Export (${ch}): ${real.join(", ")}`);
-        r.knownGapsFound.push(...gaps.map((g) => `${g} (${ch})`));
+        if (found.length) r.problems.push(`PII im Export (${ch}): ${found.join(", ")}`);
       }
       if (out.hasAcroForm) r.problems.push("AcroForm im Export");
       if (out.attachmentCount) r.problems.push(`${out.attachmentCount} Anhang/Anhänge im Export`);
@@ -107,7 +112,6 @@ async function scanPng(page) {
     results.push(r);
     console.log(`${r.problems.length ? "✗" : "✓"} ${c.file} (${r.seconds}s) – ${c.title}`);
     for (const p of r.problems) console.log("    " + p);
-    if (r.knownGapsFound.length) console.log("    bekannte Lücke (kein Fehler): " + r.knownGapsFound.join(", "));
   }
 
   const netProblems = net.external.length ? [`Externe Requests: ${[...new Set(net.external)].join(", ")}`] : [];

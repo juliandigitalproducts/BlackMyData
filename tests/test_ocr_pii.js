@@ -150,6 +150,14 @@ test("a labelled birth date in running text is found once, without the next word
   assert(!r.some((x) => /1981 i/.test(x)), r.join(" | "));
 });
 
+test("OCR spaces around @ stay in a single e-mail span without crossing lines", () => {
+  for (const mail of ["forms @example.org", "forms@ example.org", "forms  @  example.org"]) {
+    const r = found("Contact: " + mail, "balanced");
+    assert(r.includes("email:" + mail), r.join(" | "));
+  }
+  assert(!found("Forms\n@example.org", "balanced").some(t => t.startsWith("email:")));
+});
+
 test("a labelled e-mail split by OCR is taken whole, but stops at the next label", () => {
   const r = found("E-Mail: erika mustermann@web de", "balanced");
   assert(r.includes("email:erika mustermann@web de"), r.join(" | "));

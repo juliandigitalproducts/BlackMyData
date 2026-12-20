@@ -2,8 +2,7 @@
 // Copyright (C) 2026 Julian Digital Products
 
 // Test PDFs of the redaction harness, generated with pdf-lib (fictitious people and numbers only).
-// Each case lists the personal data that must not be found anywhere in the export (`needles`) and, separately,
-// known gaps of the rules (`knownGaps`, review 20.11.2026 finding 2) that are reported but do not fail the run.
+// Each case lists the personal data that must not be found anywhere in the export (`needles`).
 // `ocrControl`: needles that OCR must read in the input (proves that the OCR check of the export can see them).
 "use strict";
 const { PDFDocument, PDFName, PDFString, PDFHexString, StandardFonts, degrees } = require("pdf-lib");
@@ -45,6 +44,20 @@ function addFreeText(doc, page, font, text, [x0, y0, x1, y1]) {
     Contents: PDFHexString.fromText(text), DA: PDFString.of("/Helv 10 Tf 0 g"), AP: { N: ap }
   }));
   page.node.addAnnot(annot);
+}
+
+function scanCase(file, title, needles, lines, options = {}) {
+  return {
+    file, title, needles, ocrControl: needles,
+    async build({ scanPng }) {
+      const { doc } = await newDoc();
+      const png = await scanPng({ lines, paper: "#fff", ink: "#000", angle: 0, font: "36px serif", ...options });
+      const img = await doc.embedPng(png);
+      const page = doc.addPage([595, 842]);
+      page.drawImage(img, { x: 0, y: 0, width: 595, height: 842 });
+      return doc.save();
+    }
+  };
 }
 
 const cases = [
@@ -122,19 +135,11 @@ const cases = [
       return doc.save();
     }
   },
-  {
-    file: "05_scan_nur_bild.pdf",
-    title: "Gescannte Seite (nur Bild, kein Textlayer) → OCR",
-    needles: ["Mustermann", "max.mustermann@example.com"],
-    ocrControl: ["Mustermann", "max.mustermann@example.com"],
-    async build({ scanPng }) {
-      const { doc } = await newDoc();
-      const img = await doc.embedPng(scanPng);
-      const p = doc.addPage([595, 842]);
-      p.drawImage(img, { x: 0, y: 0, width: 595, height: 842 });
-      return doc.save();
-    }
-  },
+  scanCase("05_scan_nur_bild.pdf", "Gescannte Seite (nur Bild, kein Textlayer) → OCR",
+    ["Mustermann", "max.mustermann@example.org"], [
+      "Sehr geehrter Herr Max Mustermann,", "Ihre IBAN lautet " + PERSON.iban + ".",
+      "E-Mail: max.mustermann@example.org", "Wohnhaft in der Musterstrasse 12, 10115 Berlin."
+    ]),
   {
     file: "06_metadaten_xmp.pdf",
     title: "Info-Dictionary und XMP-Metadaten mit Personendaten",
@@ -167,9 +172,8 @@ const cases = [
   },
   {
     file: "08_Ünïcødé_Ärztebrief_Øresund.pdf",
-    title: "Unicode: Namen mit Umlauten/ß (erkannt) und mit anderen Diakritika (bekannte Lücke), Unicode-Dateiname",
-    needles: ["Jürgen Weiß", "Björn Größer", PERSON.birth],
-    knownGaps: ["José García", "François Lefèvre"],
+    title: "Unicode: Namen mit Umlauten/ß (erkannt) und mit weiteren Diakritika, Unicode-Dateiname",
+    needles: ["Jürgen Weiß", "Björn Größer", PERSON.birth, "José García", "François Lefèvre"],
     async build() {
       const { doc, font } = await newDoc();
       writeLines(doc.addPage([595, 842]), font, [
@@ -181,7 +185,22 @@ const cases = [
       ]);
       return doc.save();
     }
-  }
+  },
+  scanCase("09_scan_international.pdf", "Leicht gedrehter Scan mit englischen, französischen und spanischen Namensfeldern",
+    ["Parker", "Dubois", "Romero", "forms@example.org", "example.org"], [
+      "Registration / Inscription",
+      "Surname: Parker",
+      "Nom de famille : Dubois",
+      "Apellido: Romero",
+      "Contact: forms@example.org"
+    ], { paper: "#e7e5df", ink: "#494952", angle: 0.012, font: "44px sans-serif" }),
+  scanCase("10_scan_notiz.pdf", "Simulierte Notiz mit unregelmäßiger Grundlinie und blauer Kursivschrift",
+    ["Westbrook", "Laurent", "letters@example.org", "example.org"], [
+      "Service Team",
+      "Mrs. Alice Westbrook",
+      "Madame Sophie Laurent",
+      "Contact: letters@example.org"
+    ], { ink: "#173d82", font: "italic 46px serif", freehand: true })
 ];
 
 module.exports = { cases, PERSON };

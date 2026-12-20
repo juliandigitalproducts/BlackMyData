@@ -1,87 +1,134 @@
-# Änderungen
+# Changelog
+
+## 0.1.11
+
+### English
+
+- On small phones, the setup steps, detection options and privacy information fit the screen.
+- Scanned email addresses can now be detected even when text recognition adds spaces around the @ sign.
+- English, French and Spanish salutations and labelled fields now help identify names. Double surnames and irregular spacing are handled more reliably. Check every scan before sharing, especially handwriting.
+- Names with accents are now better detected in salutations and name fields.
+- Use Enter or Space to open the file picker with your keyboard.
+- Settings now fit on narrow phone screens without sideways scrolling.
+
+### Deutsch
+
+- Auf kleinen Smartphones passen die Einrichtungsschritte, Erkennungsoptionen und Datenschutzhinweise jetzt auf den Bildschirm.
+- Die App erkennt E-Mail-Adressen in Scans auch dann, wenn die Texterkennung Leerzeichen am @-Zeichen einfügt.
+- Englische, französische und spanische Anreden und Feldnamen helfen jetzt bei der Erkennung. Doppelnamen und unregelmäßige Abstände werden zuverlässiger berücksichtigt. Prüfen Sie vor der Weitergabe jeden Scan, besonders handschriftliche Stellen.
+- Die Erkennung erfasst Namen mit Akzenten in Anreden und Namensfeldern jetzt zuverlässiger.
+- Mit der Eingabetaste oder der Leertaste öffnen Sie die Dateiauswahl.
+- Auf schmalen Handys passen die Einstellungen jetzt ohne seitliches Scrollen auf den Bildschirm.
 
 ## 0.1.10
 
-- PDFs werden immer mit abgeschalteter Skript-Ausführung geöffnet, auch bei künftigen Erweiterungen (Schutz gegen präparierte Schriftarten).
+### English
+
+- PDFs are always opened with script execution turned off, also with future extensions (protection against manipulated fonts).
+
+### Deutsch
+
+- BlackMyData öffnet PDFs mit deaktivierter Skriptausführung. Das schützt auch bei manipulierten Schriften.
 
 ## 0.1.9
 
-- Sicherer Export: Sobald eine Seite geschwärzt wird, werden alle Seiten als Bild neu erzeugt. Bisher konnten bei
-  manchen PDFs (vor allem Scans) die Bilder einer geschwärzten Seite unsichtbar in einer unveränderten Seite
-  mitreisen und mit Spezialwerkzeugen wieder herausgeholt werden. Dokumente ganz ohne Schwärzung bleiben unverändert scharf.
-- Die exportierte PDF enthält auf keiner Seite mehr leere Kommentar-Einträge.
-- Antworten einer lokalen KI können die Oberfläche nicht mehr manipulieren (Kategorien werden bereinigt).
+### English
+
+- Safer export: as soon as one page is redacted, all pages are recreated as images. Before, with some PDFs (mostly
+  scans) the images of a redacted page could travel along invisibly in an unchanged page and be recovered with special
+  tools. Documents without any redaction stay sharp and unchanged.
+- The exported PDF no longer contains empty comment entries on any page.
+- Answers from a local AI can no longer manipulate the interface (categories are sanitised).
+
+### Deutsch
+
+- Sobald Sie eine Seite schwärzen, erstellt BlackMyData alle Seiten als Bilder neu. Das verhindert, dass Bilder geschwärzter Seiten unbemerkt in anderen Seiten erhalten bleiben. Ohne Schwärzungen bleibt das Dokument unverändert.
+- Beim Export werden leere Kommentare entfernt.
+- Antworten lokaler KI-Modelle können die Oberfläche nicht mehr durch manipulierte Kategorien verändern.
 
 ## 0.1.8
 
-Neustart der Versionierung: BlackMyData erscheint ab jetzt für alle Plattformen gemeinsam als Version 0.1.8.
+### English
 
-> Ältere Versionen wurden aus Kompatibilitätsgründen entfernt. Bitte diese Version neu installieren, falls sich die alte nicht aktualisieren lässt.
+Versioning restart: from now on BlackMyData is released for all platforms together as version 0.1.8.
 
-BlackMyData findet personenbezogene Daten in PDFs und Bildern und schwärzt sie dauerhaft – komplett auf dem eigenen Gerät, ohne Upload. Diese Version enthält alles, was die App kann:
+> Older versions were removed for compatibility reasons. Please reinstall this version if the old one cannot be updated.
 
-### Dokumente einlesen
+BlackMyData finds personal data in PDFs and images and redacts it permanently, entirely on your own device and without any upload. This version contains everything the app can do:
 
-- Beliebig viele Dateien per Drag & Drop oder Dateiauswahl, mit Warteschlange und Statusanzeige je Dokument.
-- Digitale PDFs, gescannte PDFs und Bilder (PNG, JPEG, WebP, TIFF, BMP); Bilder werden als einseitiges PDF verarbeitet.
-- Texterkennung (OCR) mit Tesseract für Deutsch, Englisch oder beides kombiniert, wortgenau bis auf Pixelebene.
-- Wahlweise genaue OCR mit 300 DPI, Binarisierung und automatischer Schräglagen-Korrektur; OCR lässt sich für einzelne Seiten erneut ausführen.
+#### Reading documents
 
-### Was erkannt wird
+- Any number of files by drag and drop or file picker, with a queue and a status for each document.
+- Digital PDFs, scanned PDFs and images (PNG, JPEG, WebP, TIFF, BMP); images are processed as a one-page PDF.
+- Text recognition (OCR) with Tesseract for German, English or both combined, word-accurate down to the pixel.
+- Optional precise OCR at 300 DPI with binarisation and automatic deskewing; OCR can be run again for single pages.
 
-- Namen und Personen, auch mit Titel und Anrede (Herr, Frau, Dr., Prof.) und in Unterschriftenzeilen.
-- Anschriften: Straße, Hausnummer, Postleitzahl, Ort.
-- E-Mail-Adressen sowie Telefon-, Mobil- und Faxnummern (deutsch und international).
-- Bankdaten: IBAN (mit Prüfsummen-Kontrolle), BIC/SWIFT, Kontonummern.
-- Steuer-ID, Steuernummer, USt-IdNr., Renten- und Krankenversichertennummern, Ausweisdaten.
-- Geburtsdaten und allgemeine Datumsangaben.
-- Firmen, Banken und Organisationen (GmbH, AG, e. V. …).
-- Eigene Stichwörter oder Regex-Muster, wahlweise mit exakter Groß-/Kleinschreibung.
-- Kategorien grob oder fein (z. B. Vorname und Nachname getrennt) an- und abwählbar.
-- Ausnahmeliste für Begriffe, die nie geschwärzt werden sollen (z. B. die eigene Firma).
+#### What is detected
 
-### Echt schwärzen statt übermalen
+- Names and persons, also with titles and forms of address (Herr, Frau, Dr., Prof.) and in signature lines.
+- Postal addresses: street, house number, postcode, city.
+- E-mail addresses as well as phone, mobile and fax numbers (German and international).
+- Bank details: IBAN (with checksum validation), BIC/SWIFT, account numbers.
+- German tax ID, tax number, VAT ID, pension and health insurance numbers, ID document data.
+- Dates of birth and general dates.
+- Companies, banks and organisations (GmbH, AG, e. V. …).
+- Your own keywords or regex patterns, optionally case-sensitive.
+- Categories can be switched on and off coarsely or finely (e.g. first and last name separately).
+- An exception list for terms that must never be redacted (e.g. your own company).
 
-- Seiten mit Treffern werden gerastert und die Schwärzung eingebrannt; der ursprüngliche Text ist danach nicht mehr im PDF enthalten. Seiten ohne Treffer bleiben unverändert.
-- Optional alle Seiten rastern für maximale Sicherheit.
-- Seiten, auf denen die Texterkennung fehlschlägt, werden vollständig geschwärzt statt ungeprüft übernommen.
-- Formularfelder und Anmerkungen werden mitgeprüft und abgeflacht.
-- Verschlüsselte PDFs werden beim Export sicher neu aufgebaut.
+#### Real redaction instead of painting over
 
-### Prüfen und anpassen
+- Pages with findings are rasterised and the redaction is burned in; the original text is no longer part of the PDF. Pages without findings stay unchanged.
+- Optionally rasterise all pages for maximum safety.
+- Pages on which text recognition fails are redacted completely instead of being passed on unchecked.
+- Form fields and annotations are checked too and flattened.
+- Encrypted PDFs are rebuilt safely on export.
 
-- Vorschau mit Seitennavigation, Zoom und farbig sortierter Trefferliste.
-- Treffer einzeln an- und abschalten; Logos, Stempel oder Handschrift per gezogenem Rechteck selbst schwärzen.
-- Fünf Erkennungsstufen von „Minimal“ bis „Maximal“ und vier Schwärzungsstärken (Leicht, Standard, Streng, Maximal) mit passendem Sicherheitsrand.
-- Schwärzungsfarbe frei wählbar, optional mit Textlabel wie `[GESCHWÄRZT]` oder `[{CATEGORY}]`, einstellbarer Rand.
-- Schritt-für-Schritt-Assistent für die Ersteinrichtung.
-- Dunkles und helles Erscheinungsbild.
+#### Review and adjust
 
-### Speichern
+- Preview with page navigation, zoom and a colour-coded list of findings.
+- Switch findings on and off one by one; redact logos, stamps or handwriting yourself by drawing a rectangle.
+- Five detection levels from "Minimal" to "Maximum" and four redaction strengths (Light, Standard, Strict, Maximum) with a matching safety margin.
+- Free choice of redaction colour, optionally with a text label like `[REDACTED]` or `[{CATEGORY}]`, adjustable margin.
+- Step-by-step assistant for the first setup.
+- Dark and light appearance.
 
-- Einzeln als PDF herunterladen oder alle geschwärzten Dokumente gesammelt als ZIP.
-- Dateiname wählbar: mit Zusatz „_geschwaerzt“, Originalname oder eigener Name bzw. eigenes Suffix.
-- Einstellungen lassen sich speichern; Sitzungsdaten können jederzeit gelöscht werden.
+#### Saving
 
-### Lokale KI (optional)
+- Download single PDFs or all redacted documents together as a ZIP.
+- Selectable file name: with the suffix "_geschwaerzt", the original name, or your own name or suffix.
+- Settings can be saved; session data can be deleted at any time.
 
-- Ohne KI läuft alles direkt in der App.
-- Auf Wunsch hilft ein lokales Sprachmodell: Ollama, LM Studio, oMLX (Apple Silicon) oder ein eigener Server im Netzwerk (OpenAI-kompatibel oder Ollama-Schnittstelle, optional mit API-Schlüssel).
-- Automatische Suche nach laufenden KI-Servern und installierten Modellen; Statusanzeige, welche KI bereitsteht.
-- Optionale Vision-KI-Korrektur für unsichere Textstellen.
-- Empfehlungshilfe, welches Modell zur eigenen Grafikkarte bzw. zum eigenen Mac passt.
-- Datenschutz: Für einen Server außerhalb des eigenen Netzes fragt die App vorher ausdrücklich nach.
+#### Local AI (optional)
 
-### Plattformen
+- Without AI, everything runs directly in the app.
+- A local language model can help if you want: Ollama, LM Studio, oMLX (Apple Silicon) or your own server on the network (OpenAI-compatible or Ollama API, optionally with an API key).
+- Automatic search for running AI servers and installed models; a status shows which AI is ready.
+- Optional vision AI correction for uncertain text.
+- Help choosing a model that fits your graphics card or your Mac.
+- Privacy: for a server outside your own network the app explicitly asks first.
 
-- **Android** (ab Android 8.0): eigene App; geschwärzte Dateien werden über den Speichern-Dialog des Systems abgelegt. Zwei Download-Varianten: `arm64-v8a` für fast alle aktuellen Geräte, `armeabi-v7a` für ältere 32-Bit-Geräte.
-- **macOS** (ab macOS 12, Apple Silicon und Intel): eigene App im eigenen Fenster, läuft offline.
-- **Windows**: Installer ohne Adminrechte oder portable ZIP-Datei; die App öffnet sich als eigenes Fenster in Edge (ersatzweise Chrome oder Standardbrowser) und ist nur auf dem eigenen Computer erreichbar.
-- **Linux** (amd64): `.deb`-Paket für Debian/Ubuntu oder portables Archiv zum Entpacken und Starten.
-- **Im Browser**: ohne Installation, Dokumente verlassen das Gerät nicht.
+#### Platforms
 
-### Sicherheit der Downloads
+- **Android** (8.0 or newer): native package; redacted files are saved through the system's save dialog. Two downloads: `arm64-v8a` for almost all current devices, `armeabi-v7a` for older 32-bit devices.
+- **macOS** (12 or newer, Apple Silicon and Intel): an app in its own window, works offline.
+- **Windows**: installer without admin rights or a portable ZIP; the app opens as its own window in Edge (otherwise Chrome or the default browser) and is only reachable on your own computer.
+- **Linux** (amd64): `.deb` package for Debian/Ubuntu or a portable archive.
+- **In the browser**: no installation, documents never leave the device.
 
-- Android-Apps sind mit dem bekannten Release-Schlüssel signiert, die macOS-App ad hoc. Windows- und Linux-Dateien sind nicht signiert.
-- Alle Dateien eines Releases stehen mit ihrer SHA-256-Prüfsumme in `SHA256SUMS.txt`; diese Datei ist zusätzlich mit minisign signiert (`SHA256SUMS.txt.minisig`).
-- Lizenz: GNU GPL v3 oder später mit Zusatzbedingungen; die Lizenztexte aller Bestandteile sind in jeder App enthalten.
+#### Security of the downloads
+
+- Android apps are signed with the known release key, the macOS app ad hoc. Windows and Linux files are not signed.
+- All files of a release are listed with their SHA-256 checksum in `SHA256SUMS.txt`; that file is also signed with minisign (`SHA256SUMS.txt.minisig`).
+- License: GNU GPL v3 or later with additional terms; the license texts of all components are included in every app.
+
+### Deutsch
+
+- Ab Version 0.1.8 haben alle Plattformen eine gemeinsame Versionsnummer. Ältere Versionen wurden aus Kompatibilitätsgründen entfernt. Falls die Aktualisierung fehlschlägt, installieren Sie die App neu.
+- Öffnen Sie PDFs, Scans und Bilder einzeln oder in der Warteschlange. Die deutsche und englische Texterkennung bietet einen präzisen Modus mit automatischer Ausrichtung.
+- Prüfen Sie Vorschläge für Namen, Adressen, Kontaktdaten, Bankdaten, Kennnummern, Datumsangaben und Organisationen. Eigene Suchbegriffe, Suchmuster und Ausnahmen ergänzen die Auswahl.
+- In der Vorschau können Sie Treffer einzeln anpassen und Bereiche wie Unterschriften von Hand markieren. Wählen Sie Farbe, Beschriftung und Sicherheitsabstand.
+- Geschwärzte Seiten werden als Bilder neu erstellt. Bei fehlgeschlagener Texterkennung wird die betroffene Seite vollständig geschwärzt. Formularfelder und Anmerkungen werden ebenfalls geprüft.
+- Speichern Sie einzelne PDFs oder ein ZIP mit mehreren Dokumenten. Dateinamen lassen sich anpassen, Einstellungen speichern und Sitzungsdaten löschen.
+- Die Verarbeitung läuft standardmäßig auf dem Gerät. Optional können Sie ein lokales Sprachmodell oder einen eigenen Server verbinden. Vor dem Zugriff auf einen Server außerhalb des eigenen Netzwerks fragt die App nach.
+- BlackMyData ist für Android, macOS, Windows, Linux und im Browser verfügbar. Android-Pakete sind mit dem Veröffentlichungsschlüssel signiert. Für macOS gibt es eine Ad-hoc-Signatur. Windows- und Linux-Dateien sind unsigniert. Die Prüfsummenliste ist mit minisign signiert.
